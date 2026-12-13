@@ -1,0 +1,115 @@
+load "gmsh"
+
+// Importation du maillage généré par Python
+mesh Th = gmshload("domaine_L.msh");
+
+// triangles réalisant le minimum (remplis par isDelaunay)
+int Kglobal = 0;
+int Lglobal = 1;
+
+// cotangente de l'angle au sommet e du triangle k (angle opposé à l'arête e)
+func real cotOpposite(mesh &Th, int k, int e) {
+    int s1 = (e + 1) % 3, s2 = (e + 2) % 3;
+    // vecteurs du sommet e vers les deux autres sommets
+    real ux = Th[k][s1].x - Th[k][e].x, uy = Th[k][s1].y - Th[k][e].y;
+    real vx = Th[k][s2].x - Th[k][e].x, vy = Th[k][s2].y - Th[k][e].y;
+    // cot = produit scalaire / |produit vectoriel|
+    return (ux*vx + uy*vy) / abs(ux*vy - uy*vx);
+}
+
+// rapport d_KL/|sigma| = (cot a + cot b)/2 pour l'arête commune (ek dans k, el dans l)
+func real circumRatio(mesh &Th, int k, int ek, int l, int el){
+    real ratio = (cotOpposite(Th,k,ek) + cotOpposite(Th,l,el))/2.;
+    return ratio;
+}
+
+func real isDelaunay(mesh &Th, int &K, int &L){
+    // Calcule la plus petit ratio entre deux triangles adjacents dont l'arte commune est à l'intérieur
+    real minRatio = 1.e30;
+    real ratioTmp;
+    int l;
+    int el;
+    int ektmp;
+    for (int k = 0; k < Th.nt; k++){
+        for (int ek = 0; ek < 3; ek++){
+            ektmp = ek;                    // copie : adj modifie son argument
+            l = Th[k].adj(ektmp);          // l = triangle voisin par l'arête ek
+            el = ektmp;                    // indice de l'arête commune dans l
+            if (l >=0 && k != l){ // pas une triangle du bord
+                ratioTmp =  circumRatio(Th,k,ek,l,el);
+                if (ratioTmp < minRatio){  // mise à jour du minimum
+                    minRatio= ratioTmp;
+                    K = k;
+                    L = l;
+            }
+            }
+        }
+    }
+    real toldelaunay = 1.e-10;
+    if (minRatio > toldelaunay){
+        cout << "The mesh is Delaunay with min d / |sigma| : " << minRatio << endl;
+    }
+    else{
+        cout << "The mesh is not Delaunay with min d / |sigma| : " << minRatio << endl;
+    }
+    return minRatio;
+}
+
+cout << isDelaunay(Th, Kglobal, Lglobal) << endl;
+cout << Kglobal << "    " << Lglobal << endl;
+
+int [int] listTriangles = [Kglobal, Lglobal];
+
+// champ P0 pour visualiser les triangles
+fespace Ph(Th,P0);
+Ph p;
+
+// teste si k appartient à la liste l
+func bool isIn(int k, int[int] &l) {
+    for (int i = 0; i < l.n; i++)
+        if (l[i] == k) return true;
+    return false;
+}
+
+// met u à 1 sur les triangles de la liste
+func real markTriangle(mesh &Th, real[int] &u, int[int] &listTriangles){
+    for (int k =0; k <listTriangles.n; k++){
+        u[Ph( listTriangles[k],0)] = 1.;
+    }
+    return 0;
+}
+
+markTriangle(Th,p[],listTriangles);
+plot(Th,p,fill =true);
+
+func bool isObtuse(mesh &Th, int k, int e){
+    int s1 = (e+1)%3; int s2 = (e+2)%3; 
+    real ux = Th[k][s1].x - Th[k][e].x, uy = Th[k][s1].y - Th[k][e].y;
+    real vx = Th[k][s2].x - Th[k][e].x, vy = Th[k][s2].y - Th[k][e].y;
+    if (ux * vx + uy * vy < 0.){
+        return true;
+    }
+    return false;
+}
+
+func bool hasObtuseBt(mesh &Th){
+    int k;
+    int e;
+    bool isOb = false;
+    bool isObTmp;
+    for (int i = 0; i < Th.nbe; i++){
+        k = Th.be(i).Element;
+        isObTmp = isObtuse(Th,k,e);
+        if (isObTmp){
+            isOb = isObTmp;
+        }
+    }
+    if (isOb){
+        cout << "The mesh has at least one obtuse boundary triangles" << endl;
+    }
+    else{
+        cout << "The mesh doesn't have obtuse boundary triangles" << endl;
+    }
+    return isOb;
+}
+bool test =hasObtuseBt(Th) ; 

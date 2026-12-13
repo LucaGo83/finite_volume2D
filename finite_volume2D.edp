@@ -1,0 +1,74 @@
+// in the file L-shaped_domain.py :
+// - generate the mesh file with gmsh.option.setNumber("Mesh.Algorithm",3) to see a Non-Delaunay mesh
+// - generate the mesh file with gmsh.option.setNumber("Mesh.Algorithm",5) to see a Delaunay mesh
+load "gmsh"
+
+// Importation du maillage généré par Python
+mesh Th = gmshload("domaine_L.msh");
+int[int] lab = labels(Th);
+cout << "Boundary labels: " << lab << endl;
+
+
+include "isDelaunay.idp"
+
+int dirichlet = 1;
+int nulDiff = 2;
+int nulFlux = 3;
+
+
+
+func b1 = (y-0.5) ;
+func b2 = -(x-0.5) ;
+func f = 0.;
+func gN = 0.;
+func gD = 1.
+;
+
+fespace Wh(Th,P0edge);
+Wh ph ;
+Wh geh =1. ;
+
+func real computeRatio(mesh &Th, real [int] &p){
+    int k; int l;
+    int ek; int el;
+    for (int i = 0; i < Th.nt; i++){
+        k = i;
+        for (int j = 0; j < 3; j++){
+            ek = j;
+            el = ek;
+            l = Th[i].adj(el);
+            p[Wh(k,ek)] = circumRatio(Th,k,ek,l,el);
+        }
+    }
+    return 0.;
+}
+
+
+computeRatio(Th,ph[]);
+
+fespace Rh(Th,RT0);
+Rh [b1h,b2h] = [b1,b2];
+
+plot(Th,[b1h,b2h],value = true,wait = true);
+
+fespace Xh(Th, P0);
+Xh uh,vh;
+
+real D = 1.;
+
+macro bn() ((b1h*N.x+b2h*N.y)) //
+macro beta() (lenEdge*bn) //
+
+problem ah(uh,vh) =
+    intalledges(Th)( (nTonEdge == 2) *  (1./ ( lenEdge *nTonEdge) *   (( D / ph   + 0.5 * abs(beta) )  * jump(uh)  - beta  * mean(uh)) * jump(vh)  ))
+    + int1d(Th,dirichlet)( (D/(lenEdge*ph) + max(0.,bn))*uh*vh )
+    + int1d(Th,nulDiff)( bn*uh*vh )
+    - int2d(Th)( f*vh )
+    - int1d(Th,dirichlet)( (D/(lenEdge*ph) + max(0.,-bn))*geh*vh )
+    + int1d(Th,nulDiff)( gN*vh );
+ah;
+cout << "uh min/max : " << uh[].min << " " << uh[].max << endl;
+plot(Th,uh , value = true);
+
+
+
