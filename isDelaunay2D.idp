@@ -1,7 +1,5 @@
-load "gmsh"
-
-// Importation du maillage généré par Python
-mesh Th = gmshload("domaine_L.msh");
+//load "gmsh"
+//mesh Th = gmshload("domaine_L.msh");
 
 // triangles réalisant le minimum (remplis par isDelaunay)
 int Kglobal = 0;
@@ -55,8 +53,8 @@ func real isDelaunay(mesh &Th, int &K, int &L){
     return minRatio;
 }
 
-cout << isDelaunay(Th, Kglobal, Lglobal) << endl;
-cout << Kglobal << "    " << Lglobal << endl;
+//cout << isDelaunay(Th, Kglobal, Lglobal) << endl;
+//cout << Kglobal << "    " << Lglobal << endl;
 
 int [int] listTriangles = [Kglobal, Lglobal];
 

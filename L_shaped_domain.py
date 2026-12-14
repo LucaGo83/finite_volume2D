@@ -37,8 +37,8 @@ gmsh.model.addPhysicalGroup(
 gmsh.model.addPhysicalGroup(2, [surface], tag=10)  # Label 10 : région intérieure
 
 # 5. Algorithme Delaunay + Format MSH 2.2 obligatoire pour FreeFEM
-gmsh.option.setNumber("Mesh.Algorithm",5)
-gmsh.option.setNumber("Mesh.Smoothing", 0)
+gmsh.option.setNumber("Mesh.Algorithm",5) 
+gmsh.option.setNumber("Mesh.Smoothing", 0) #Commenter pour avoir un maillage non Delaunay (pour des maillages fins)
 gmsh.option.setNumber("Mesh.MshFileVersion", 2.2)
 
 gmsh.model.mesh.generate(2)

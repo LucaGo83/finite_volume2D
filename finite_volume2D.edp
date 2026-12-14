@@ -9,7 +9,7 @@ int[int] lab = labels(Th);
 cout << "Boundary labels: " << lab << endl;
 
 
-include "isDelaunay.idp"
+include "isDelaunay2D.idp"
 
 int dirichlet = 1;
 int nulDiff = 2;
